@@ -23,6 +23,10 @@ class Dedup(unittest.TestCase):
   s=RAGFlowShield(total_budget=10);a=self.event();b=self.event()
   s.process(a);s.process(b);self.assertAlmostEqual(s.risk_budget.consumed_budget,1.4)
   s.reset_request();s.process(a);self.assertAlmostEqual(s.risk_budget.consumed_budget,.7)
+ def test_low_confidence_does_not_discount_risk_budget(self):
+  b=RiskBudget(10);e=SecurityEvent(SecurityStage.GENERATION,.7,"unsafe_generation",.1)
+  b.consume(e)
+  self.assertAlmostEqual(b.consumed_budget,.7)
  def test_budget_direct(self):
   b=RiskBudget(10);e=self.event()
   b.consume(e);b.consume(copy.deepcopy(e));self.assertAlmostEqual(b.consumed_budget,.7)

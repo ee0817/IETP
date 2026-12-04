@@ -25,9 +25,9 @@ class RiskBudget:
                 raise ValueError("event_id_conflict")
             return self.remaining_budget
 
-        # 第一版：
-        # 风险分数 × 检测置信度
-        cost = event.risk_score * event.confidence
+        # 置信度单独用于策略复核，不折减风险预算；否则低置信度的高风险
+        # 事件反而会消耗更少预算。检测失败由策略与熔断路径单独处置。
+        cost = event.risk_score
 
         self._events[event.event_id] = payload
         self.consumed_budget += cost

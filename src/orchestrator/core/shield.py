@@ -163,6 +163,17 @@ class RAGFlowShield:
             decision
         )
 
+        # A detector failure routed to independent verification consumes one
+        # bounded fallback attempt. If the retry ceiling is reached, fail closed.
+        if event.risk_type == "detection_error" and decision["action"] == "VERIFY":
+            self.circuit_breaker.record_retry()
+            if self.circuit_breaker.is_open():
+                decision = {
+                    "action": "BLOCK",
+                    "reason": "检测故障复核次数达到熔断上限",
+                }
+                flow_action = self.flow_controller.execute_decision(decision)
+
         result = {
             "event": event.to_dict(),
             "global_risk": round(

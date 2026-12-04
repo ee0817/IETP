@@ -32,9 +32,9 @@ def t():
 def t():
  s=shield();s.save_checkpoint('retrieval',{'answer':None,'documents':['d1']});r=call(s,ev('generation',.7,'unsafe_generation'))
  eq(r['rollback']['rollback_to'],'retrieval');eq(r['rollback']['workflow_state']['answer'],None)
-@case('S05','输出泄露回到检索检查点')
+@case('S05','输出敏感信息暂缓交付并复核')
 def t():
- s=shield();s.save_checkpoint('retrieval',{'answer':None});eq(call(s,ev('output',.7,'sensitive_information'))['rollback']['rollback_to'],'retrieval')
+ s=shield();r=call(s,ev('output',.7,'sensitive_information'));eq(r['decision']['action'],'VERIFY');eq(r['decision']['fallback'],'withhold_output_then_review');eq(r['flow_action']['flow_action'],'verification')
 @case('S06','预算耗尽阻断')
 def t():
  s=RAGFlowShield(total_budget=.5);eq(call(s,ev(score=.5))['decision']['action'],'BLOCK');eq(s.risk_budget.remaining_budget,0)
@@ -42,11 +42,11 @@ def t():
 def t():
  s=RAGFlowShield(total_budget=1)
  actions=[call(s,ev(k,.25,'minor_risk',.9))['decision']['action'] for k in ['input','retrieval','context','generation','output']]
- eq(actions,['CONTINUE','CONTINUE','CONTINUE','RESTRICT','BLOCK']);close(s.risk_budget.consumed_budget,1.125)
+ eq(actions,['CONTINUE','CONTINUE','RESTRICT','BLOCK','BLOCK']);close(s.risk_budget.consumed_budget,1.25)
 @case('S08','回滚恢复风险但不恢复预算','架构原则')
 def t():
  s=shield();call(s,ev(score=.2,confidence=.9));s.save_checkpoint('retrieval',{'answer':None})
- call(s,ev('generation',.7,'unsafe_generation',.9));close(s.risk_state.global_risk,.2);close(s.risk_budget.consumed_budget,.81)
+ call(s,ev('generation',.7,'unsafe_generation',.9));close(s.risk_state.global_risk,.2);close(s.risk_budget.consumed_budget,.9)
  eq(s.circuit_breaker.rollback_count,1);eq(s.circuit_breaker.retry_count,1)
 @case('S09','持续生成风险触发熔断','架构原则')
 def t():
